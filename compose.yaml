@@ -30,6 +30,7 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?.env 파일에 GRAFANA_PASSWORD를 적어 주세요}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:?.env 파일에 DISCORD_WEBHOOK_URL을 적어 주세요}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
