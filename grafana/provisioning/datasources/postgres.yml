@@ -1,0 +1,15 @@
+# Grafana가 켜질 때 PostgreSQL을 데이터 소스로 자동 등록한다
+apiVersion: 1
+datasources:
+  - name: PostgreSQL
+    uid: network-db  # 대시보드가 이 이름으로 데이터 소스를 찾는다
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: monitor
+    isDefault: true
+    jsonData:
+      database: network
+      sslmode: disable
+      postgresVersion: 1700
+    secureJsonData:
+      password: $POSTGRES_PASSWORD  # compose.yaml이 넘겨 준 환경 변수
