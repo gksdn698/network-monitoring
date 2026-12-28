@@ -11,5 +11,16 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+  collector:
+    build: ./collector
+    restart: unless-stopped
+    init: true  # docker compose stop 때 바로 종료되게 한다
+    depends_on:
+      - db
+    environment:
+      PGHOST: db  # 같은 compose 안에서는 서비스 이름으로 접속한다
+      PGUSER: monitor
+      PGDATABASE: network
+      PGPASSWORD: ${POSTGRES_PASSWORD}
 volumes:
   db_data:
