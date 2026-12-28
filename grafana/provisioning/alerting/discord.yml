@@ -1,0 +1,23 @@
+# 알림을 보낼 곳. 이메일로 바꾸려면 receivers의 type과 settings를 고친다.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: 알림 받을 곳
+    receivers:
+      - uid: discord
+        type: discord
+        settings:
+          url: $DISCORD_WEBHOOK_URL  # 비밀 값이라 .env에만 적는다
+          title: '{{ if .Alerts.Firing }}🔴 접속 장애{{ else }}🟢 복구됨{{ end }}'
+          message: |
+            {{ range .Alerts.Firing }}🔴 {{ .Labels.target }}: {{ .StartsAt | tz "Asia/Seoul" | date "01/02 15:04" }}에 장애 감지
+            {{ end }}{{ range .Alerts.Resolved }}🟢 {{ .Labels.target }}: {{ .EndsAt | tz "Asia/Seoul" | date "01/02 15:04" }}에 복구 확인
+            {{ end }}
+
+policies:
+  - orgId: 1
+    receiver: 알림 받을 곳
+    group_by: [alertname]  # 여러 대상이 함께 끊겨도 메시지는 하나로 묶는다
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 4h  # 장애가 계속되면 4시간마다 다시 알린다

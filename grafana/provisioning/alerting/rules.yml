@@ -1,0 +1,43 @@
+# 알림 규칙: 대상별로 최근 3번을 모두 실패하면 장애로 본다
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: network
+    folder: 네트워크 알림
+    interval: 1m  # 1분마다 검사한다
+    rules:
+      - uid: target-down
+        title: 접속 장애
+        condition: is_down
+        for: 0s  # SQL에서 이미 3번 연속 실패를 확인하므로 더 기다리지 않는다
+        keepFiringFor: 3m  # 복구 뒤 3분 동안 다시 끊기지 않아야 복구로 본다
+        noDataState: KeepLast
+        execErrState: KeepLast
+        data:
+          # 최근 3번의 측정 중 실패한 횟수. ping만 실패하면 success가 true라서 세지 않는다.
+          - refId: fails
+            datasourceUid: network-db
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: fails
+              format: table
+              rawQuery: true
+              rawSql: |
+                SELECT target, count(*) FILTER (WHERE NOT success) AS fails
+                FROM (
+                  SELECT target, success,
+                         row_number() OVER (PARTITION BY target ORDER BY measured_at DESC) AS n
+                  FROM measurements
+                  WHERE measured_at > now() - interval '10 minutes'
+                ) AS recent
+                WHERE n <= 3
+                GROUP BY target
+          # 실패 횟수가 2보다 크면(3번이면) 장애
+          - refId: is_down
+            datasourceUid: __expr__
+            model:
+              refId: is_down
+              type: threshold
+              expression: fails
+              conditions:
+                - evaluator: {type: gt, params: [2]}
