@@ -8,10 +8,11 @@ contactPoints:
         type: discord
         settings:
           url: $DISCORD_WEBHOOK_URL  # 비밀 값이라 .env에만 적는다
-          title: '{{ if .Alerts.Firing }}🔴 접속 장애{{ else }}🟢 복구됨{{ end }}'
+          title: '{{ if .Alerts.Firing }}{{ if eq .CommonLabels.alertname "인터넷 느려짐" }}🟡 인터넷 느려짐{{ else }}🔴 접속 장애{{ end }}{{ else }}🟢 복구됨{{ end }}'
+          # 접속 장애에는 대상 이름(target)이 있고, 인터넷 느려짐에는 없다
           message: |
-            {{ range .Alerts.Firing }}🔴 {{ .Labels.target }}: {{ .StartsAt | tz "Asia/Seoul" | date "01/02 15:04" }}에 장애 감지
-            {{ end }}{{ range .Alerts.Resolved }}🟢 {{ .Labels.target }}: {{ .EndsAt | tz "Asia/Seoul" | date "01/02 15:04" }}에 복구 확인
+            {{ range .Alerts.Firing }}{{ if .Labels.target }}🔴 {{ .Labels.target }}: {{ .StartsAt | tz "Asia/Seoul" | date "01/02 15:04" }}에 장애 감지{{ else }}🟡 여러 곳이 함께 느림: {{ .StartsAt | tz "Asia/Seoul" | date "01/02 15:04" }}에 감지{{ end }}
+            {{ end }}{{ range .Alerts.Resolved }}🟢 {{ if .Labels.target }}{{ .Labels.target }}{{ else }}인터넷 속도{{ end }}: {{ .EndsAt | tz "Asia/Seoul" | date "01/02 15:04" }}에 복구 확인
             {{ end }}
 
 policies:

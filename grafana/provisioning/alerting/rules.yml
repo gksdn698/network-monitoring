@@ -1,4 +1,6 @@
-# 알림 규칙: 대상별로 최근 3번을 모두 실패하면 장애로 본다
+# 알림 규칙
+# - 접속 장애: 대상별로 최근 3번을 모두 실패
+# - 인터넷 느려짐: 최근 5번 중 2번 이상, 두 곳 이상이 함께 느림
 apiVersion: 1
 groups:
   - orgId: 1
@@ -41,3 +43,49 @@ groups:
               expression: fails
               conditions:
                 - evaluator: {type: gt, params: [2]}
+
+      - uid: network-slow
+        title: 인터넷 느려짐  # discord.yml이 이 이름으로 메시지를 구분한다
+        condition: is_slow
+        for: 0s  # SQL에서 이미 여러 번의 측정을 확인하므로 더 기다리지 않는다
+        noDataState: KeepLast
+        execErrState: KeepLast
+        data:
+          # 최근 5번의 측정 중 "두 곳 이상이 함께 느렸던" 횟수.
+          # 한 곳만 느리면 그 사이트의 문제일 수 있어서 세지 않는다.
+          # 느릴 때는 시간 초과로 실패하는 곳도 생기므로 실패도 함께 세되,
+          # 모두 실패만 했다면 느려짐이 아니라 접속 장애이므로 느린 곳이 하나는 있어야 한다.
+          - refId: slow_rounds
+            datasourceUid: network-db
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: slow_rounds
+              format: table
+              rawQuery: true
+              rawSql: |
+                SELECT count(*) FILTER (WHERE slow_places >= 1 AND bad_places >= 2) AS slow_rounds
+                FROM (
+                  SELECT measured_at,
+                         count(*) FILTER (WHERE slow) AS slow_places,
+                         count(*) FILTER (WHERE slow OR NOT success) AS bad_places
+                  FROM (
+                    -- 기준값(ms)은 평소 느린 편(p95)의 약 3배. 근거: analysis/README.md
+                    SELECT measured_at, success,
+                           dns_ms > 150 OR tcp_ms > 150 OR http_ms > 1500 AS slow
+                    FROM measurements
+                    WHERE measured_at > now() - interval '10 minutes'
+                  ) AS places
+                  GROUP BY measured_at  -- 한 번에 잰 세 곳은 measured_at이 같다
+                  ORDER BY measured_at DESC
+                  LIMIT 5
+                ) AS recent
+                HAVING count(*) > 0  -- 측정이 없으면 0이 아니라 "데이터 없음"으로 둔다
+          # 1보다 크면(2번 이상이면) 느려짐
+          - refId: is_slow
+            datasourceUid: __expr__
+            model:
+              refId: is_slow
+              type: threshold
+              expression: slow_rounds
+              conditions:
+                - evaluator: {type: gt, params: [1]}
