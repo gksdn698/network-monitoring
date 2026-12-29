@@ -90,6 +90,7 @@ FROM measurements ORDER BY id DESC LIMIT 9;"
 - 측정을 켜 둔 채로 실행해도 됩니다.
 - `restore-test.sh`는 시험용 DB(`network_restore_test`)를 따로 만들어 복구하고, 원본과 건수와 내용을 비교한 뒤 시험용 DB를 지웁니다. 원본 DB는 읽기만 합니다.
 - `backups/`는 GitHub에 올라가지 않습니다.
+- 노트북의 실제 기록으로 해 본 결과: [복구 연습 보고서](docs/incidents/2026-12-29-restore-drill.md)
 
 **실제로 기록을 잃었을 때**
 
