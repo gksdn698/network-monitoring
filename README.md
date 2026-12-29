@@ -79,3 +79,34 @@ SELECT to_char(measured_at AT TIME ZONE 'Asia/Seoul', 'HH24:MI:SS') AS time,
        target, ping_ms, loss_pct, dns_ms, tcp_ms, http_ms, success, error
 FROM measurements ORDER BY id DESC LIMIT 9;"
 ```
+
+## 백업과 복구
+
+```bash
+./scripts/backup.sh         # backups/ 폴더에 백업 파일 만들기
+./scripts/restore-test.sh   # 가장 최근 백업이 정말 복구되는지 확인
+```
+
+- 측정을 켜 둔 채로 실행해도 됩니다.
+- `restore-test.sh`는 시험용 DB(`network_restore_test`)를 따로 만들어 복구하고, 원본과 건수와 내용을 비교한 뒤 시험용 DB를 지웁니다. 원본 DB는 읽기만 합니다.
+- `backups/`는 GitHub에 올라가지 않습니다.
+
+**실제로 기록을 잃었을 때**
+
+아래 명령은 지금 DB의 기록을 백업 시점으로 되돌립니다. **백업한 뒤에 쌓인 기록은 사라지므로** 정말 복구가 필요할 때만 씁니다.
+`백업파일이름`은 `ls backups`로 확인한 이름으로 바꿉니다.
+
+```bash
+docker compose stop collector grafana
+docker compose up -d db
+docker compose exec -T db pg_restore -U monitor -d network --clean --if-exists --single-transaction < backups/백업파일이름.dump
+docker compose up -d
+```
+
+`--single-transaction` 덕분에 복구가 도중에 실패하면 바뀐 것이 모두 취소되고 원래 상태로 남습니다.
+
+**한계**
+
+- 백업 파일이 같은 컴퓨터에 있어서 디스크가 고장 나면 함께 잃습니다. USB나 클라우드 같은 다른 곳에도 복사해 두어야 합니다.
+- 백업은 직접 실행할 때만 만들어지고, 오래된 백업을 자동으로 지우지 않습니다.
+- 측정 기록만 백업합니다. `.env`의 비밀번호와 Grafana 계정은 들어 있지 않습니다.
