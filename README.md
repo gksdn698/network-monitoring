@@ -80,6 +80,10 @@ SELECT to_char(measured_at AT TIME ZONE 'Asia/Seoul', 'HH24:MI:SS') AS time,
 FROM measurements ORDER BY id DESC LIMIT 9;"
 ```
 
+## 기록 분석
+
+실제로 쌓인 측정 기록을 SQL로 분석했습니다: [분석 보고서](analysis/README.md), [분석 SQL](analysis/analysis.sql)
+
 ## 백업과 복구
 
 ```bash
